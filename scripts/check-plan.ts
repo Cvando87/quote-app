@@ -11,6 +11,7 @@ import { normalizeDocument } from "../lib/validate";
 import { resizeWall } from "../lib/resize";
 import { defaultWallAssemblies, wallThickness, type ScopeItem } from "../lib/types";
 import { wallOutline } from "../lib/wall-join";
+import { snapToWallCenter } from "../lib/wall-snap";
 import { formatSixteenths } from "../lib/format";
 
 const document = demoDocument();
@@ -213,5 +214,16 @@ assert.ok(Math.abs(dividerJoin.aPlus.y - 3.25) < 0.05 && Math.abs(dividerJoin.aM
 assert.ok(Math.abs(dividerJoin.bPlus.y - (168 - 3.25)) < 0.05 && Math.abs(dividerJoin.bMinus.y - (168 - 3.25)) < 0.05, "interior ends on the inside face");
 const northYs = [northJoin.aPlus.y, northJoin.aMinus.y, northJoin.bPlus.y, northJoin.bMinus.y];
 assert.ok(Math.min(...northYs) < -3 && Math.max(...northYs) > 3, "exterior wall stays flat through the interior mount");
+
+const eastWall = main.walls.find((wall) => wall.id === "w-e")!;
+const eastMid = snapToWallCenter({ x: 219.5, y: 84 }, main.walls, { anchor: { x: 144, y: 84 }, reach: 8, assemblies: document.wallAssemblies, ortho: true });
+assert.ok(eastMid && Math.abs(eastMid.point.x - 216) < 0.05 && Math.abs(eastMid.point.y - 84) < 0.05, "wall snaps to the center of another wall");
+assert.equal(eastMid?.kind, "mid");
+const eastBody = snapToWallCenter({ x: 219, y: 60 }, main.walls, { anchor: { x: 144, y: 60 }, reach: 8, assemblies: document.wallAssemblies, ortho: true });
+assert.ok(eastBody && Math.abs(eastBody.point.x - eastWall.a.x) < 0.05 && Math.abs(eastBody.point.y - 60) < 0.05, "wall snaps onto the centerline away from the ends");
+const eastEnd = snapToWallCenter({ x: 216, y: 2 }, main.walls, { anchor: null, reach: 8, assemblies: document.wallAssemblies });
+assert.equal(eastEnd, null, "center snap leaves the wall ends to the endpoint snap");
+const eastNearMid = snapToWallCenter({ x: 219, y: 80 }, main.walls, { anchor: { x: 144, y: 80 }, reach: 8, assemblies: document.wallAssemblies, ortho: true });
+assert.ok(eastNearMid && Math.abs(eastNearMid.point.x - 216) < 0.05 && Math.abs(eastNearMid.point.y - 80) < 0.05, "ortho snap stays level on the wall centerline");
 
 console.log(`check-plan ok · ${document.scope.length} scope lines · rooms ${mainAreas.join(", ")}`);

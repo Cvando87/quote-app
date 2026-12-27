@@ -31,6 +31,7 @@ import {
   type ZoneKind,
 } from "@/lib/types";
 import { snapModeLabel } from "@/lib/snap-mode";
+import { snapToWallCenter } from "@/lib/wall-snap";
 
 export type DrawTool =
   | "select"
@@ -342,6 +343,26 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
       return {
         point: best,
         guides: [{ axis: "line", from: best, to: best, mark: best, label: "Aligned: Wall" }],
+      };
+    }
+
+    const body = snapToWallCenter(point, level.walls, {
+      anchor,
+      ignore,
+      reach: limit,
+      assemblies: wallAssemblies,
+      ortho: Boolean(ortho && anchor && (lockX != null || lockY != null)),
+    });
+    if (body) {
+      return {
+        point: body.point,
+        guides: [{
+          axis: "line",
+          from: body.point,
+          to: body.point,
+          mark: body.point,
+          label: body.kind === "mid" ? "Aligned: Wall center" : "Aligned: Wall",
+        }],
       };
     }
 

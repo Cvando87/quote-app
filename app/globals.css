@@ -374,7 +374,13 @@ textarea { min-height: 72px; resize: vertical; }
   color: var(--ink);
 }
 .chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.wall-tool-row { align-items: end; }
+.wall-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  flex: 1 1 280px;
+}
 .wall-kind-pick {
   display: grid;
   gap: 4px;
@@ -559,7 +565,7 @@ textarea { min-height: 72px; resize: vertical; }
 }
 .layer-add-label { margin: 8px 0 4px; font-size: 13px; color: #f0d7b4; }
 .scope-group { margin: 10px 0 4px; font-weight: 700; }
-.plan-svg { width: 100%; height: 100%; display: block; background: var(--paper); touch-action: none; border-radius: 10px; cursor: crosshair; }
+.plan-svg { width: 100%; height: 100%; display: block; background: var(--paper); touch-action: none; border-radius: 10px; cursor: crosshair; user-select: none; }
 .plan-svg.tool-select, .plan-svg.tool-pan, .plan-svg.space-pan { cursor: grab; }
 .export-svg { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: 0; top: 0; }
 .draw-hint {

@@ -423,8 +423,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
         };
         preview({ ...current, walls: [...current.walls, wall] });
         finish();
-        const closed = current.walls.some((item) => distance(item.a, snapped) < 0.5 || distance(item.b, snapped) < 0.5);
-        setChain(closed ? null : snapped);
+        setChain(null);
         return;
       }
       if (tool === "beam") {
@@ -536,8 +535,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
       const wall: Wall = { id: uid("w"), a, b, kind: wallKind, status: placeStatus, note: "" };
       preview({ ...current, walls: [...current.walls, wall] });
       finish();
-      const closed = current.walls.some((item) => distance(item.a, b) < 0.5 || distance(item.b, b) < 0.5);
-      setChain(closed ? null : b);
+      setChain(null);
       return;
     }
     if (kind === "beam") {
@@ -1320,7 +1318,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
         </div>
       ) : null}
       {children}
-      {chain && tool === "wall" ? <p className="draw-hint">Drag to length, or tap the next corner. Finish stops the chain.</p> : null}
+      {chain && tool === "wall" ? <p className="draw-hint">Drag to length, or tap the end of this wall.</p> : null}
       {chain && tool !== "wall" && tool !== "floor" ? <p className="draw-hint">Tap the second point.</p> : null}
       {floorChain.length > 0 && tool === "floor" ? <p className="draw-hint">Tap the next corner, or tap the first corner to close.</p> : null}
     </div>
@@ -1581,7 +1579,7 @@ function toolHint(tool: DrawTool): string {
     case "pan":
       return "Drag to pan.";
     case "wall":
-      return "Drag a wall to length, or tap corners.";
+      return "Drag one wall to length, or tap two points.";
     case "floor":
       return "Drag a flooring rectangle, or tap a polygon.";
     case "stair":

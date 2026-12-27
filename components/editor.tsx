@@ -854,7 +854,25 @@ export function Editor({
         </div>
         <div className="stage">
           <div className="status-row">
-            <p>{hint(tool, doorStyle, symbolKind, orthoOn, doc.feetPerSquare, snapMode, wallKind)}</p>
+            {tool === "wall" ? (
+              <div className="wall-tool-row">
+                <WallKindSelect value={wallKind} assemblies={doc.wallAssemblies} onChange={setWallKind} />
+                <button
+                  type="button"
+                  className={makeupOpen ? "chip on" : "chip"}
+                  onClick={() => {
+                    setMakeupOpen(true);
+                    setTab("item");
+                    setSelection(null);
+                  }}
+                >
+                  Edit makeup
+                </button>
+                <button type="button" className="chip" onClick={() => canvasRef.current?.cancelChain()}>Finish wall</button>
+              </div>
+            ) : (
+              <p>{hint(tool, doorStyle, symbolKind, orthoOn, doc.feetPerSquare, snapMode, wallKind)}</p>
+            )}
             <SnapPicks value={snapMode} onChange={chooseSnap} />
             <StatusPicks value={placeStatus} onChange={setPlaceStatus} />
           </div>
@@ -885,25 +903,6 @@ export function Editor({
                 <button key={item.kind} type="button" className={symbolKind === item.kind ? "chip on" : "chip"} onClick={() => setSymbolKind(item.kind)}>{item.short}</button>
               ))}
             </div>
-          ) : null}
-          {tool === "wall" ? (
-            <>
-              <div className="chip-row wall-tool-row">
-                <WallKindSelect value={wallKind} assemblies={doc.wallAssemblies} onChange={setWallKind} />
-                <button
-                  type="button"
-                  className={makeupOpen ? "chip on" : "chip"}
-                  onClick={() => {
-                    setMakeupOpen(true);
-                    setTab("item");
-                    setSelection(null);
-                  }}
-                >
-                  Edit makeup
-                </button>
-                <button type="button" className="chip" onClick={() => canvasRef.current?.cancelChain()}>Finish wall</button>
-              </div>
-            </>
           ) : null}
           {tool === "beam" ? (
             <div className="chip-row">
@@ -1467,7 +1466,7 @@ function hint(tool: DrawTool, doorStyle: DoorStyle, symbolKind: SymbolKind, orth
   const action =
     tool === "select" ? "Select, then drag."
     : tool === "pan" ? "Drag to move the sheet."
-    : tool === "wall" ? `Drag ${WALL_LABELS[wallKind].toLowerCase()} to length, or tap corners.`
+    : tool === "wall" ? "Drag one wall to length, or tap two points. Ends snap to other walls."
     : tool === "window" ? "Tap a wall to set a window."
     : tool === "door" ? `Tap a wall to set a ${DOOR_LABELS[doorStyle].toLowerCase()}.`
     : tool === "cased" ? "Tap a wall for a cased opening."

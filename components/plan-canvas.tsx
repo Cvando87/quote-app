@@ -26,6 +26,7 @@ import {
   type Status,
   type SymbolKind,
   type Wall,
+  type WallAssemblies,
   type WallKind,
   type ZoneKind,
 } from "@/lib/types";
@@ -93,6 +94,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
   floorMaterial?: FloorMaterial;
   floorGrain?: number;
   underlays?: Level[];
+  wallAssemblies?: WallAssemblies | null;
   ortho: boolean;
   selection: Selection;
   markupColor?: MarkupColor;
@@ -132,6 +134,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
   floorMaterial = "hardwood",
   floorGrain = 0,
   underlays = [],
+  wallAssemblies = null,
   ortho,
   selection,
   markupColor = "yellow",
@@ -343,7 +346,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
     }
 
     const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-    const refs = collectAlignRefs(level, ignore);
+    const refs = collectAlignRefs(level, ignore, wallAssemblies);
     if (anchor) refs.push({ x: anchor.x, y: anchor.y, kind: "wall", role: "end", label: "Aligned: Wall" });
     const inferred = inferAlignment(point, refs, level.walls, {
       tolerance: alignTolerance(pixelsPerInch, coarse),
@@ -1262,6 +1265,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
           layers={layers ?? defaultLayers()}
           ghost
           draftMarkup={null}
+          wallAssemblies={wallAssemblies}
         />
         ))}
         <PlanScene
@@ -1282,6 +1286,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
           alignGuides={alignGuides}
           layers={layers ?? defaultLayers()}
           draftMarkup={draftMarkup}
+          wallAssemblies={wallAssemblies}
         />
       </svg>
       <svg ref={exportRef} className="export-svg" viewBox={`${exportView.x} ${exportView.y - 36} ${exportView.w} ${exportView.h + 36}`} width="1400" height={Math.round(1400 * ((exportView.h + 36) / exportView.w))} aria-hidden="true">
@@ -1304,6 +1309,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
           chain={null}
           snapHint={null}
           layers={layers ?? defaultLayers()}
+          wallAssemblies={wallAssemblies}
         />
       </svg>
       {hud ? (

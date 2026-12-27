@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { findFaces, labelForFace, roomSpaces, wallLength } from "@/lib/geometry";
-import { formatInches, parseLengthToInches } from "@/lib/format";
+import { formatInches, formatSixteenths, parseLengthToInches } from "@/lib/format";
 import { resizeWall } from "@/lib/resize";
 import type { Selection } from "@/lib/selection";
 import { MeasureFields } from "@/components/measure-fields";
@@ -18,9 +18,12 @@ import {
   type DoorStyle,
   type Level,
   type Status,
+  type WallAssemblies,
   type WallKind,
+  wallThickness,
 } from "@/lib/types";
 import { StructureInspector } from "@/components/structure-inspector";
+import { WallMakeupEditor } from "@/components/wall-makeup";
 
 export function StatusPicks({ value, onChange }: { value: Status; onChange: (status: Status) => void }) {
   const tones = [
@@ -54,6 +57,10 @@ export function Inspector({
   onDelete,
   projectId,
   onAddToScope,
+  wallAssemblies,
+  onWallAssemblies,
+  wallKind,
+  showWallMakeup = false,
 }: {
   level: Level;
   selection: Selection;
@@ -63,6 +70,10 @@ export function Inspector({
   onDelete: () => void;
   projectId: string;
   onAddToScope: (input: { description: string; notes: string; category: string }) => void;
+  wallAssemblies: WallAssemblies;
+  onWallAssemblies: (next: WallAssemblies) => void;
+  wallKind?: WallKind;
+  showWallMakeup?: boolean;
 }) {
   const structural = StructureInspector({
     level,
@@ -77,6 +88,15 @@ export function Inspector({
   if (structural) return structural;
 
   if (!selection) {
+    if (showWallMakeup && wallKind) {
+      return (
+        <div className="inspector">
+          <h2>{WALL_LABELS[wallKind]}</h2>
+          <p className="panel-copy">{formatSixteenths(wallThickness(wallKind, wallAssemblies))} thick</p>
+          <WallMakeupEditor kind={wallKind} assemblies={wallAssemblies} onChange={onWallAssemblies} />
+        </div>
+      );
+    }
     return (
       <div className="panel-copy">
         <h2>Nothing selected</h2>
@@ -92,6 +112,7 @@ export function Inspector({
       <div className="inspector">
         <h2>{WALL_LABELS[wall.kind]}</h2>
         <p className="measure">{formatInches(wallLength(wall))}</p>
+        <p className="panel-copy">{formatSixteenths(wallThickness(wall.kind, wallAssemblies))} thick</p>
         <MeasureFields
           length={wallLength(wall)}
           onLength={(inches, anchor) =>
@@ -119,6 +140,7 @@ export function Inspector({
             ))}
           </select>
         </label>
+        <WallMakeupEditor kind={wall.kind} assemblies={wallAssemblies} onChange={onWallAssemblies} />
         <span className="field-label">Status</span>
         <StatusPicks
           value={wall.status}

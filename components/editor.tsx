@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HouseMark, IconBeam, IconCabinet, IconDim, IconDoor, IconElectrical, IconFit, IconFloor, IconMarkup, IconOrtho, IconPan, IconPlumbing, IconRedo, IconRoom, IconSelect, IconSheets, IconStair, IconUndo, IconWallThick, IconWindow } from "@/components/icons";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Inspector, StatusPicks } from "@/components/inspector";
+import { WallKindSelect } from "@/components/wall-makeup";
 import { MarkupTray } from "@/components/markup-tray";
 import { SnapPicks } from "@/components/snap-picks";
 import { LayerMenu } from "@/components/layer-menu";
@@ -26,13 +27,13 @@ import {
   DOOR_STYLES,
   LAYER_KEYS,
   SYMBOL_CATALOG,
-  WALL_KINDS,
   WALL_LABELS,
   ZONE_KINDS,
   FLOOR_LABELS,
   FLOOR_MATERIALS,
   RAIL_SIDES,
   blankLevel,
+  defaultWallAssemblies,
   uid,
   type BeamStyle,
   type DoorStyle,
@@ -46,6 +47,7 @@ import {
   type ScopeItem,
   type Status,
   type SymbolKind,
+  type WallAssemblies,
   type WallKind,
   type ZoneKind,
 } from "@/lib/types";
@@ -63,7 +65,9 @@ export function Editor({
   viewerEmail: string;
   stage: "production" | "preview";
 }) {
-  const [doc, setDoc] = useState<PlanDocument>(initial.document);
+  const [doc, setDoc] = useState<PlanDocument>(() => (
+    initial.document.wallAssemblies ? initial.document : { ...initial.document, wallAssemblies: defaultWallAssemblies() }
+  ));
   const [name, setName] = useState(initial.clientName || initial.name);
   const [clientName, setClientName] = useState(initial.clientName);
   const [clientPhone, setClientPhone] = useState(initial.clientPhone);
@@ -76,6 +80,7 @@ export function Editor({
   const [selection, setSelection] = useState<Selection>(null);
   const [tool, setTool] = useState<DrawTool>("select");
   const [wallKind, setWallKind] = useState<WallKind>("interior");
+  const [makeupOpen, setMakeupOpen] = useState(false);
   const [beamStyle, setBeamStyle] = useState<BeamStyle>("flush");
   const [zoneKind, setZoneKind] = useState<ZoneKind>("deck");
   const [doorStyle, setDoorStyle] = useState<DoorStyle>("interior");
@@ -145,6 +150,15 @@ export function Editor({
     setSnapMode(readSnapMode());
   }, []);
 
+  useEffect(() => {
+    if (tool === "wall") {
+      setTab("item");
+      setMakeupOpen(true);
+    } else {
+      setMakeupOpen(false);
+    }
+  }, [tool]);
+
   function chooseSnap(mode: SnapMode) {
     setSnapMode(mode);
     writeSnapMode(mode);
@@ -200,6 +214,15 @@ export function Editor({
     docRef.current = next;
     setDoc(next);
     setDirty(true);
+  }
+
+  function commitDoc(mutator: (draft: PlanDocument) => void) {
+    endEdit();
+    const before = structuredClone(docRef.current);
+    const draft = structuredClone(docRef.current);
+    mutator(draft);
+    writeDoc(refreshScope(draft));
+    pushHistory(before);
   }
 
   function commitLevel(mutator: (level: Level) => void) {
@@ -809,7 +832,7 @@ export function Editor({
           }}><IconSheets /></ToolButton>
           <ToolButton label="Select" shortcut="V" active={tool === "select"} onClick={() => pickTool(tool === "select", () => setTool("select"))}><IconSelect /></ToolButton>
           <ToolButton label="Pan" shortcut="H" active={tool === "pan"} onClick={() => pickTool(tool === "pan", () => setTool("pan"))}><IconPan /></ToolButton>
-          <ToolButton label="Wall" shortcut="W" active={tool === "wall"} onClick={() => pickTool(tool === "wall", () => setTool("wall"))}><IconWallThick /></ToolButton>
+          <ToolButton label="Wall" shortcut="W" active={tool === "wall"} onClick={() => pickTool(tool === "wall", () => { setTool("wall"); setTab("item"); setMakeupOpen(true); })}><IconWallThick /></ToolButton>
           <ToolButton label="Window" shortcut="N" active={tool === "window"} onClick={() => pickTool(tool === "window", () => setTool("window"))}><IconWindow /></ToolButton>
           <ToolButton label="Door" shortcut="D" active={tool === "door"} onClick={() => pickTool(tool === "door", () => setTool("door"))}><IconDoor /></ToolButton>
           <ToolButton label="Opening" shortcut="A" active={tool === "cased"} onClick={() => pickTool(tool === "cased", () => setTool("cased"))}><IconDoor /></ToolButton>
@@ -864,12 +887,23 @@ export function Editor({
             </div>
           ) : null}
           {tool === "wall" ? (
-            <div className="chip-row">
-              {WALL_KINDS.map((kind) => (
-                <button key={kind} type="button" className={wallKind === kind ? "chip on" : "chip"} onClick={() => setWallKind(kind)}>{WALL_LABELS[kind]}</button>
-              ))}
-              <button type="button" className="chip" onClick={() => canvasRef.current?.cancelChain()}>Finish wall</button>
-            </div>
+            <>
+              <div className="chip-row wall-tool-row">
+                <WallKindSelect value={wallKind} assemblies={doc.wallAssemblies} onChange={setWallKind} />
+                <button
+                  type="button"
+                  className={makeupOpen ? "chip on" : "chip"}
+                  onClick={() => {
+                    setMakeupOpen(true);
+                    setTab("item");
+                    setSelection(null);
+                  }}
+                >
+                  Edit makeup
+                </button>
+                <button type="button" className="chip" onClick={() => canvasRef.current?.cancelChain()}>Finish wall</button>
+              </div>
+            </>
           ) : null}
           {tool === "beam" ? (
             <div className="chip-row">
@@ -941,6 +975,7 @@ export function Editor({
             floorGrain={floorGrain}
             underlays={doc.underlay ? doc.levels.filter((item) => item.id !== level.id && item.visible && item.stack === level.stack && item.order < level.order) : []}
             layers={doc.layers}
+            wallAssemblies={doc.wallAssemblies}
             ortho={orthoOn}
             selection={selection}
             onSelect={setSelection}
@@ -1042,6 +1077,10 @@ export function Editor({
                   onBlurEdit={endEdit}
                   onDelete={removeSelection}
                   projectId={initial.id}
+                  wallAssemblies={doc.wallAssemblies}
+                  onWallAssemblies={(wallAssemblies) => commitDoc((draft) => { draft.wallAssemblies = wallAssemblies; })}
+                  wallKind={wallKind}
+                  showWallMakeup={tool === "wall" || makeupOpen}
                   onAddToScope={(input) => {
                     const before = structuredClone(docRef.current);
                     const item: ScopeItem = {
@@ -1072,6 +1111,8 @@ export function Editor({
                 setTool={setTool}
                 wallKind={wallKind}
                 setWallKind={setWallKind}
+                wallAssemblies={doc.wallAssemblies}
+                onWallAssemblies={(wallAssemblies) => commitDoc((draft) => { draft.wallAssemblies = wallAssemblies; })}
                 finishWall={() => canvasRef.current?.cancelChain()}
                 beamStyle={beamStyle}
                 setBeamStyle={setBeamStyle}
@@ -1221,6 +1262,10 @@ export function Editor({
               onBlurEdit={endEdit}
               onDelete={removeSelection}
               projectId={initial.id}
+              wallAssemblies={doc.wallAssemblies}
+              onWallAssemblies={(wallAssemblies) => commitDoc((draft) => { draft.wallAssemblies = wallAssemblies; })}
+              wallKind={wallKind}
+              showWallMakeup={tool === "wall" || makeupOpen}
               onAddToScope={(input) => {
                 const before = structuredClone(docRef.current);
                 const item: ScopeItem = {

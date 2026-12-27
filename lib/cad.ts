@@ -1,9 +1,9 @@
 import { add, mul, pointAlong, wallLength, wallNormal, wallUnit } from "./geometry";
 import { formatInches } from "./format";
-import { wallThickness, type ManualDimension, type Point, type Wall } from "./types";
+import { wallThickness, type ManualDimension, type Point, type Wall, type WallAssemblies } from "./types";
 
-export function wallRibbon(wall: Wall): Point[] | null {
-  const thick = wallThickness(wall.kind);
+export function wallRibbon(wall: Wall, assemblies?: WallAssemblies | null): Point[] | null {
+  const thick = wallThickness(wall.kind, assemblies);
   if (thick < 0.4 || wallLength(wall) < 0.5) return null;
   const offset = mul(wallNormal(wall), thick / 2);
   return [add(wall.a, offset), add(wall.b, offset), add(wall.b, mul(offset, -1)), add(wall.a, mul(offset, -1))];

@@ -26,7 +26,7 @@ import { MarkupMarks } from "@/components/markup-marks";
 import { placeSymbol, polygonPoints } from "@/lib/placement";
 import type { AlignGuide } from "@/lib/align";
 import type { Selection } from "@/lib/selection";
-import { defaultLayers, statusDash, statusTone, symbolMeta, wallThickness, type LayerVisibility, type Level, type MarkupMark, type Opening, type PlanSymbol, type Point, type Wall } from "@/lib/types";
+import { defaultLayers, statusDash, statusTone, symbolMeta, wallThickness, type LayerVisibility, type Level, type MarkupMark, type Opening, type PlanSymbol, type Point, type Wall, type WallAssemblies } from "@/lib/types";
 
 const PAPER = "#f4f1e8";
 const INK = "#1a1f27";
@@ -51,6 +51,7 @@ export function PlanScene({
   layers,
   ghost = false,
   draftMarkup = null,
+  wallAssemblies = null,
 }: {
   level: Level;
   view: ViewBox;
@@ -70,6 +71,7 @@ export function PlanScene({
   layers?: LayerVisibility;
   ghost?: boolean;
   draftMarkup?: MarkupMark | null;
+  wallAssemblies?: WallAssemblies | null;
 }) {
   const show = layers ?? defaultLayers();
   const hatchId = `hatch-${useId().replace(/:/g, "")}`;
@@ -110,6 +112,7 @@ export function PlanScene({
           selected={selection?.type === "wall" && selection.id === wall.id}
           handle={handle}
           hatchId={hatchId}
+          wallAssemblies={wallAssemblies}
         />
       ))}
       {(show.openings ? level.openings : []).map((opening) => {
@@ -150,7 +153,7 @@ export function PlanScene({
             x2={draft.b.x}
             y2={draft.b.y}
             stroke="#8a4e10"
-            strokeWidth={Math.max(1.5, wallThickness(draft.kind))}
+            strokeWidth={Math.max(1.5, wallThickness(draft.kind, wallAssemblies))}
             strokeLinecap="square"
             strokeDasharray="8 5"
           />
@@ -246,6 +249,7 @@ function WallMark({
   selected,
   handle,
   hatchId,
+  wallAssemblies,
 }: {
   wall: Wall;
   openings: Opening[];
@@ -253,11 +257,12 @@ function WallMark({
   selected: boolean;
   handle: number;
   hatchId: string;
+  wallAssemblies?: WallAssemblies | null;
 }) {
   const tone = statusTone(wall.status);
   const ink = tone.ink;
   const length = wallLength(wall);
-  const ribbon = wallRibbon(wall);
+  const ribbon = wallRibbon(wall, wallAssemblies);
   const dashed = wall.status === "remove" || wall.kind === "divider";
   return (
     <g>
@@ -270,7 +275,7 @@ function WallMark({
         ? wallSpans(length, openings).map(([t0, t1]) => {
             const start = pointAlong(wall, t0);
             const end = pointAlong(wall, t1);
-            const half = wallThickness(wall.kind) / 2;
+            const half = wallThickness(wall.kind, wallAssemblies) / 2;
             const normal = wallNormal(wall);
             const poly = [
               add(start, mul(normal, half)),
@@ -787,6 +792,7 @@ export function FittedPlan({
   snapInches = 6,
   showGrid = false,
   showScale = false,
+  wallAssemblies = null,
 }: {
   level: Level;
   className?: string;
@@ -794,6 +800,7 @@ export function FittedPlan({
   snapInches?: number;
   showGrid?: boolean;
   showScale?: boolean;
+  wallAssemblies?: WallAssemblies | null;
 }) {
   const bounds = levelBounds(level);
   const view = bounds ? fitView(bounds, 1.35, 0.1) : defaultView(1.35);
@@ -815,6 +822,7 @@ export function FittedPlan({
         chain={null}
         snapHint={null}
         layers={defaultLayers()}
+        wallAssemblies={wallAssemblies}
       />
     </svg>
   );

@@ -9,7 +9,9 @@ import {
   UNITS,
   FLOOR_MATERIALS,
   ZONE_KINDS,
+  WALL_KINDS,
   defaultLayers,
+  defaultWallAssemblies,
   railsFrom,
   symbolMeta,
   wallKindOf,
@@ -41,6 +43,9 @@ import {
   type Status,
   type SymbolKind,
   type Wall,
+  type WallAssemblies,
+  type WallKind,
+  type WallLayer,
   type Zone,
   type ZoneKind,
 } from "./types";
@@ -70,6 +75,7 @@ const LIMITS = {
   name: 160,
   note: 4000,
   coord: 200000,
+  wallLayers: 16,
 };
 
 export class PlanError extends Error {
@@ -106,6 +112,33 @@ function requireArray(value: unknown, label: string, max: number): unknown[] {
   if (!Array.isArray(value)) throw new PlanError(`${label} is missing.`);
   if (value.length > max) throw new PlanError(`${label} is too large.`);
   return value;
+}
+
+function wallLayer(value: unknown, index: number): WallLayer | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const thickness = finite(record.thicknessIn);
+  if (thickness === null || thickness < 0 || thickness > 48) return null;
+  const name = text(record.name, 80, "Layer");
+  const id = text(record.id, 80) || `layer-${index + 1}`;
+  return { id, name, thicknessIn: thickness };
+}
+
+function wallAssembliesOf(value: unknown): WallAssemblies {
+  const defaults = defaultWallAssemblies();
+  if (!value || typeof value !== "object") return defaults;
+  const record = value as Record<string, unknown>;
+  const next = { ...defaults };
+  for (const kind of WALL_KINDS) {
+    const raw = record[kind];
+    if (!Array.isArray(raw)) continue;
+    next[kind] = raw
+      .slice(0, LIMITS.wallLayers)
+      .map((item, index) => wallLayer(item, index))
+      .filter((item): item is WallLayer => item !== null);
+  }
+  next.divider = [];
+  return next;
 }
 
 function wall(value: unknown): Wall | null {
@@ -525,6 +558,7 @@ export function normalizeDocument(value: unknown): PlanDocument {
       .filter((item): item is ScopeItem => item !== null),
     layers: layersOf(record.layers),
     underlay: record.underlay !== false,
+    wallAssemblies: wallAssembliesOf(record.wallAssemblies),
   };
 }
 

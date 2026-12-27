@@ -21,6 +21,7 @@ import {
   IconWindow,
 } from "@/components/icons";
 import { StatusPicks } from "@/components/inspector";
+import { WallKindSelect, WallMakeupEditor } from "@/components/wall-makeup";
 import { MarkupTray } from "@/components/markup-tray";
 import type { MarkupColor } from "@/lib/types";
 import { beamSize, type DrawTool } from "@/components/plan-canvas";
@@ -36,8 +37,6 @@ import {
   FLOOR_MATERIALS,
   RAIL_SIDES,
   SYMBOL_CATALOG,
-  WALL_KINDS,
-  WALL_LABELS,
   ZONE_KINDS,
   type BeamStyle,
   type DoorStyle,
@@ -46,6 +45,7 @@ import {
   type RailSide,
   type Status,
   type SymbolKind,
+  type WallAssemblies,
   type WallKind,
   type ZoneKind,
 } from "@/lib/types";
@@ -227,6 +227,8 @@ export function PhoneToolPanel({
   setTool,
   wallKind,
   setWallKind,
+  wallAssemblies,
+  onWallAssemblies,
   finishWall,
   beamStyle,
   setBeamStyle,
@@ -281,6 +283,8 @@ export function PhoneToolPanel({
   setTool: (tool: DrawTool) => void;
   wallKind: WallKind;
   setWallKind: (kind: WallKind) => void;
+  wallAssemblies: WallAssemblies;
+  onWallAssemblies: (next: WallAssemblies) => void;
   finishWall: () => void;
   beamStyle: BeamStyle;
   setBeamStyle: (style: BeamStyle) => void;
@@ -348,13 +352,10 @@ export function PhoneToolPanel({
 
       {group === "walls" ? (
         <>
-          <div className="chip-row">
-            {WALL_KINDS.map((kind) => (
-              <button key={kind} type="button" className={wallKind === kind ? "chip on" : "chip"} onClick={() => setWallKind(kind)}>
-                {WALL_LABELS[kind]}
-              </button>
-            ))}
+          <div className="chip-row wall-tool-row">
+            <WallKindSelect value={wallKind} assemblies={wallAssemblies} onChange={setWallKind} />
           </div>
+          <WallMakeupEditor kind={wallKind} assemblies={wallAssemblies} onChange={onWallAssemblies} />
         </>
       ) : null}
 

@@ -1,7 +1,7 @@
 import { rotatedBox, wallRibbon } from "./cad";
 import { distance, pointAlong, wallLength, wallNormal, wallUnit } from "./geometry";
 import { placeSymbol } from "./placement";
-import { wallThickness, type Level, type Opening, type Point, type Wall } from "./types";
+import { wallThickness, type Level, type Opening, type Point, type Wall, type WallAssemblies } from "./types";
 
 export type AlignKind = "wall" | "window" | "door" | "opening" | "object";
 
@@ -57,7 +57,7 @@ export function alignTolerance(pixelsPerInch: number, coarse: boolean): number {
   return Math.max(3, px / Math.max(pixelsPerInch, 0.2));
 }
 
-export function collectAlignRefs(level: Level, ignore: Point | null = null): AlignRef[] {
+export function collectAlignRefs(level: Level, ignore: Point | null = null, assemblies?: WallAssemblies | null): AlignRef[] {
   const refs: AlignRef[] = [];
   const push = (point: Point, kind: AlignKind, role: AlignRef["role"], label: string) => {
     if (ignore && distance(point, ignore) < 0.45) return;
@@ -68,7 +68,7 @@ export function collectAlignRefs(level: Level, ignore: Point | null = null): Ali
     push(wall.a, "wall", "end", "Aligned: Wall");
     push(wall.b, "wall", "end", "Aligned: Wall");
     push(pointAlong(wall, 0.5), "wall", "mid", "Aligned: Wall mid");
-    const ribbon = wallRibbon(wall);
+    const ribbon = wallRibbon(wall, assemblies);
     if (ribbon) {
       for (const corner of ribbon) push(corner, "wall", "face", "Aligned: Wall edge");
     }
@@ -77,7 +77,7 @@ export function collectAlignRefs(level: Level, ignore: Point | null = null): Ali
   for (const opening of level.openings) {
     const wall = level.walls.find((item) => item.id === opening.wallId);
     if (!wall || wallLength(wall) < 1) continue;
-    addOpeningRefs(opening, wall, push);
+    addOpeningRefs(opening, wall, push, assemblies);
   }
 
   for (const symbol of level.symbols) {
@@ -165,6 +165,7 @@ function addOpeningRefs(
   opening: Opening,
   wall: Wall,
   push: (point: Point, kind: AlignKind, role: AlignRef["role"], label: string) => void,
+  assemblies?: WallAssemblies | null,
 ) {
   const length = wallLength(wall);
   const half = opening.widthIn / 2 / length;
@@ -181,7 +182,7 @@ function addOpeningRefs(
   push(center, kind, "center", mid);
 
   const normal = wallNormal(wall);
-  const face = Math.max(wallThickness(wall.kind) / 2, 1.2);
+  const face = Math.max(wallThickness(wall.kind, assemblies) / 2, 1.2);
   for (const jamb of [jamb0, jamb1]) {
     push({ x: jamb.x + normal.x * face, y: jamb.y + normal.y * face }, kind, "edge", edge);
     push({ x: jamb.x - normal.x * face, y: jamb.y - normal.y * face }, kind, "edge", edge);

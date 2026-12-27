@@ -54,6 +54,7 @@ export function PrintSheet({ project }: { project: ProjectRecord }) {
               snapInches={document.snapInches}
               showGrid
               showScale
+              wallAssemblies={document.wallAssemblies}
             />
             <ul className="room-line">
               {spaces.length === 0 ? <li>No closed rooms on this sheet.</li> : null}

@@ -9,7 +9,8 @@ import { materialsRows } from "../lib/workbook";
 import { buildPlanFile, parsePlanFile } from "../lib/plan-file";
 import { normalizeDocument } from "../lib/validate";
 import { resizeWall } from "../lib/resize";
-import type { ScopeItem } from "../lib/types";
+import { defaultWallAssemblies, wallThickness, type ScopeItem } from "../lib/types";
+import { formatSixteenths } from "../lib/format";
 
 const document = demoDocument();
 const main = document.levels.find((level) => level.id === "main")!;
@@ -71,6 +72,18 @@ assert.equal(merged.find((line) => line.id === "keep")?.description, "Hand edite
 const roundTrip = normalizeDocument(JSON.parse(JSON.stringify(document)));
 assert.equal(roundTrip.levels[0].walls.length, main.walls.length);
 assert.equal(roundTrip.scope.length, document.scope.length);
+assert.equal(wallThickness("exterior-2x6", document.wallAssemblies), 6.5);
+assert.equal(wallThickness("interior", document.wallAssemblies), 4.5);
+const thickened = structuredClone(document);
+thickened.wallAssemblies["exterior-2x6"] = [
+  ...thickened.wallAssemblies["exterior-2x6"],
+  { id: "siding", name: "Siding", thicknessIn: 0.75 },
+];
+assert.equal(wallThickness("exterior-2x6", thickened.wallAssemblies), 7.25);
+assert.equal(formatSixteenths(0.4375), '0 7/16"');
+const legacyDoc = normalizeDocument({ ...JSON.parse(JSON.stringify(document)), wallAssemblies: undefined });
+assert.equal(wallThickness("exterior-2x6", legacyDoc.wallAssemblies), 6.5);
+assert.deepEqual(legacyDoc.wallAssemblies["exterior-2x6"].map((layer) => layer.name), defaultWallAssemblies()["exterior-2x6"].map((layer) => layer.name));
 
 const text = quoteText(DEMO_META, document);
 assert.match(text, /THOMAS STREET CONSTRUCTION/);

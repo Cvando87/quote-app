@@ -60,6 +60,7 @@ async function levelPng(level: PlanDocument["levels"][number], document: PlanDoc
         chain: null,
         snapHint: null,
         layers: defaultLayers(),
+        wallAssemblies: document.wallAssemblies,
       }),
     ),
   );

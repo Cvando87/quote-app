@@ -2,6 +2,15 @@ import type { Point } from "./types";
 
 const EIGHTHS = ["", " 1/8", " 1/4", " 3/8", " 1/2", " 5/8", " 3/4", " 7/8"];
 
+const SIXTEENTHS = ["", " 1/16", " 1/8", " 3/16", " 1/4", " 5/16", " 3/8", " 7/16", " 1/2", " 9/16", " 5/8", " 11/16", " 3/4", " 13/16", " 7/8", " 15/16"];
+
+export function formatSixteenths(total: number): string {
+  const sign = total < 0 ? "-" : "";
+  const sixteenths = Math.round(Math.abs(total) * 16);
+  const whole = Math.floor(sixteenths / 16);
+  return `${sign}${whole}${SIXTEENTHS[sixteenths % 16]}"`;
+}
+
 export function formatInches(total: number): string {
   const sign = total < 0 ? "-" : "";
   const eighths = Math.round(Math.abs(total) * 8);

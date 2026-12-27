@@ -1,5 +1,5 @@
 import { mergeSuggestions, suggestScope } from "./scope";
-import type { Level, Opening, PlanDocument, PlanSymbol, Wall } from "./types";
+import { defaultWallAssemblies, type Level, type Opening, type PlanDocument, type PlanSymbol, type Wall } from "./types";
 
 function wall(id: string, x1: number, y1: number, x2: number, y2: number, kind: Wall["kind"], status: Wall["status"], note = ""): Wall {
   return { id, a: { x: x1, y: y1 }, b: { x: x2, y: y2 }, kind, status, note };
@@ -415,6 +415,7 @@ export function demoDocument(): PlanDocument {
       labels: true,
       notes: true,
     },
+    wallAssemblies: defaultWallAssemblies(),
   };
   const suggested = suggestScope(draft);
   const demo = suggested.find((line) => line.suggestionKey === "wall:main:interior:remove");

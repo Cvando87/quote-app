@@ -103,6 +103,26 @@ export const WALL_LABELS: Record<WallKind, string> = {
   divider: "Room divider",
 };
 
+export type WallLayer = {
+  id: string;
+  name: string;
+  thicknessIn: number;
+};
+
+export type WallAssemblies = Record<WallKind, WallLayer[]>;
+
+export const WALL_LAYER_PRESETS: { name: string; thicknessIn: number }[] = [
+  { name: '1/2" drywall', thicknessIn: 0.5 },
+  { name: '5/8" drywall', thicknessIn: 0.625 },
+  { name: "2×4 stud", thicknessIn: 3.5 },
+  { name: "2×6 stud", thicknessIn: 5.5 },
+  { name: '7/16" OSB', thicknessIn: 0.4375 },
+  { name: '1/2" OSB', thicknessIn: 0.5 },
+  { name: "Siding", thicknessIn: 0.75 },
+  { name: '1" foam', thicknessIn: 1 },
+  { name: "Brick veneer", thicknessIn: 3.625 },
+];
+
 export const BEAM_LABELS: Record<BeamStyle, string> = {
   flush: "Flush beam",
   drop: "Drop beam",
@@ -129,8 +149,44 @@ export function wallKindOf(value: unknown): WallKind {
   return WALL_KINDS.includes(value as WallKind) ? (value as WallKind) : "interior";
 }
 
+function layer(id: string, name: string, thicknessIn: number): WallLayer {
+  return { id, name, thicknessIn };
+}
+
+/** Default makeups whose totals match the original drawn thicknesses. */
+export function defaultWallAssemblies(): WallAssemblies {
+  return {
+    "exterior-2x6": [
+      layer("ext6-drywall", '1/2" drywall', 0.5),
+      layer("ext6-stud", "2×6 stud", 5.5),
+      layer("ext6-osb", '1/2" OSB', 0.5),
+    ],
+    "exterior-2x4": [
+      layer("ext4-drywall", '1/2" drywall', 0.5),
+      layer("ext4-stud", "2×4 stud", 3.5),
+      layer("ext4-osb", '1/2" OSB', 0.5),
+    ],
+    interior: [
+      layer("int-drywall-a", '1/2" drywall', 0.5),
+      layer("int-stud", "2×4 stud", 3.5),
+      layer("int-drywall-b", '1/2" drywall', 0.5),
+    ],
+    half: [layer("half-stud", "2×4 stud", 3.5)],
+    foundation: [layer("found-concrete", '8" concrete', 8)],
+    retaining: [layer("retain-wall", '12" wall', 12)],
+    railing: [layer("rail-body", "Deck railing", 2.5)],
+    divider: [],
+  };
+}
+
+export function assemblyThickness(layers: WallLayer[]): number {
+  return layers.reduce((sum, item) => sum + (Number.isFinite(item.thicknessIn) ? Math.max(0, item.thicknessIn) : 0), 0);
+}
+
 /** Finished thickness in inches, centerline to each face. Dividers have no thickness. */
-export function wallThickness(kind: WallKind): number {
+export function wallThickness(kind: WallKind, assemblies?: WallAssemblies | null): number {
+  const layers = assemblies?.[kind];
+  if (kind !== "divider" && layers && layers.length > 0) return assemblyThickness(layers);
   switch (kind) {
     case "exterior-2x6":
       return 6.5;
@@ -432,6 +488,8 @@ export type PlanDocument = {
   layers: LayerVisibility;
   /** Faint drawing of lower layers in the active stack. */
   underlay: boolean;
+  /** Makeup of each wall type. Layer totals set the drawn thickness. */
+  wallAssemblies: WallAssemblies;
 };
 
 export type ProjectRecord = {
@@ -579,5 +637,6 @@ export function blankDocument(): PlanDocument {
     scope: [],
     layers: defaultLayers(),
     underlay: true,
+    wallAssemblies: defaultWallAssemblies(),
   };
 }

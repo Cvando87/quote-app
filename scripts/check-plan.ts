@@ -203,12 +203,10 @@ const joinDivider = main.walls.find((wall) => wall.id === "w-v")!;
 const northJoin = wallOutline(joinNorth, main.walls, document.wallAssemblies)!;
 const westJoin = wallOutline(joinWest, main.walls, document.wallAssemblies)!;
 const dividerJoin = wallOutline(joinDivider, main.walls, document.wallAssemblies)!;
-assert.ok(Math.abs(northJoin.aPlus.x + 3.25) < 0.05 && Math.abs(northJoin.aMinus.x + 3.25) < 0.05, "north wall end squares off");
-assert.ok(Math.abs(westJoin.aPlus.y + 3.25) < 0.05 && Math.abs(westJoin.aMinus.y + 3.25) < 0.05, "west wall end squares off");
+assert.ok(Math.abs(westJoin.aPlus.y + 3.25) < 0.05 && Math.abs(westJoin.aMinus.y + 3.25) < 0.05, "west wall runs through the corner");
+assert.ok(Math.abs(northJoin.aPlus.x - 3.25) < 0.05 && Math.abs(northJoin.aMinus.x - 3.25) < 0.05, "north wall butts square to the west wall");
 assert.ok(
-  [northJoin.aPlus, northJoin.aMinus, westJoin.aPlus, westJoin.aMinus].some(
-    (point) => Math.abs(point.x + 3.25) < 0.05 && Math.abs(point.y + 3.25) < 0.05,
-  ),
+  [westJoin.aPlus, westJoin.aMinus].some((point) => Math.abs(point.x + 3.25) < 0.05 && Math.abs(point.y + 3.25) < 0.05),
   "exterior corner fills the outside square",
 );
 assert.ok(Math.abs(dividerJoin.aPlus.y - 3.25) < 0.05 && Math.abs(dividerJoin.aMinus.y - 3.25) < 0.05, "interior starts on the inside face");

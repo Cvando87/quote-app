@@ -73,7 +73,9 @@ function applyEnd(
   if (isExteriorWall(wall.kind)) {
     const exteriorPartners = partners.filter((item) => isExteriorWall(item.wall.kind));
     if (exteriorPartners.length === 1 && hosts.length === 0) {
-      squareCorner(outline, wall, end, exteriorPartners[0].wall, exteriorPartners[0].end, assemblies);
+      const other = exteriorPartners[0].wall;
+      if (runsThrough(wall, other)) squareCorner(outline, wall, end, other, exteriorPartners[0].end, assemblies);
+      else buttToHosts(outline, wall, end, [other], assemblies);
       return;
     }
     if (exteriorPartners.length === 0 && hosts.some((host) => isExteriorWall(host.kind))) {
@@ -127,6 +129,16 @@ function bodyHosts(wall: Wall, joint: Point, walls: Wall[], assemblies?: WallAss
 function awayUnit(wall: Wall, end: "a" | "b"): Point {
   const unit = wallUnit(wall);
   return end === "a" ? unit : mul(unit, -1);
+}
+
+function runsThrough(wall: Wall, other: Wall): boolean {
+  const wallVert = Math.abs(wallUnit(wall).y);
+  const otherVert = Math.abs(wallUnit(other).y);
+  if (Math.abs(wallVert - otherVert) > 0.15) return wallVert > otherVert;
+  const wallLen = wallLength(wall);
+  const otherLen = wallLength(other);
+  if (Math.abs(wallLen - otherLen) > 0.5) return wallLen > otherLen;
+  return wall.id < other.id;
 }
 
 function squareCorner(

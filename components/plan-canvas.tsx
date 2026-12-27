@@ -1285,6 +1285,7 @@ export const PlanCanvas = forwardRef<CanvasHandle, {
           layers={layers ?? defaultLayers()}
           draftMarkup={draftMarkup}
           wallAssemblies={wallAssemblies}
+          draftWall={tool === "wall"}
         />
       </svg>
       <svg ref={exportRef} className="export-svg" viewBox={`${exportView.x} ${exportView.y - 36} ${exportView.w} ${exportView.h + 36}`} width="1400" height={Math.round(1400 * ((exportView.h + 36) / exportView.w))} aria-hidden="true">

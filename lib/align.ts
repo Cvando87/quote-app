@@ -68,7 +68,7 @@ export function collectAlignRefs(level: Level, ignore: Point | null = null, asse
     push(wall.a, "wall", "end", "Aligned: Wall");
     push(wall.b, "wall", "end", "Aligned: Wall");
     push(pointAlong(wall, 0.5), "wall", "mid", "Aligned: Wall mid");
-    const ribbon = wallRibbon(wall, assemblies);
+    const ribbon = wallRibbon(wall, assemblies, level.walls);
     if (ribbon) {
       for (const corner of ribbon) push(corner, "wall", "face", "Aligned: Wall edge");
     }

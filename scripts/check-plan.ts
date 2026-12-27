@@ -10,6 +10,7 @@ import { buildPlanFile, parsePlanFile } from "../lib/plan-file";
 import { normalizeDocument } from "../lib/validate";
 import { resizeWall } from "../lib/resize";
 import { defaultWallAssemblies, wallThickness, type ScopeItem } from "../lib/types";
+import { wallOutline } from "../lib/wall-join";
 import { formatSixteenths } from "../lib/format";
 
 const document = demoDocument();
@@ -195,5 +196,24 @@ assert.equal(packed.images["demo-sink-photo"]?.contentType, "image/jpeg");
 const legacy = parsePlanFile({ format: "tsc-plan-sketch", project: { clientName: "Henderson", jobAddress: "418 Maple Ridge Dr", notes: "Old notes", document } });
 assert.equal(legacy.client.name, "Henderson");
 assert.equal(legacy.client.notes, "Old notes");
+
+const joinNorth = main.walls.find((wall) => wall.id === "w-n")!;
+const joinWest = main.walls.find((wall) => wall.id === "w-w")!;
+const joinDivider = main.walls.find((wall) => wall.id === "w-v")!;
+const northJoin = wallOutline(joinNorth, main.walls, document.wallAssemblies)!;
+const westJoin = wallOutline(joinWest, main.walls, document.wallAssemblies)!;
+const dividerJoin = wallOutline(joinDivider, main.walls, document.wallAssemblies)!;
+assert.ok(Math.abs(northJoin.aPlus.x + 3.25) < 0.05 && Math.abs(northJoin.aMinus.x + 3.25) < 0.05, "north wall end squares off");
+assert.ok(Math.abs(westJoin.aPlus.y + 3.25) < 0.05 && Math.abs(westJoin.aMinus.y + 3.25) < 0.05, "west wall end squares off");
+assert.ok(
+  [northJoin.aPlus, northJoin.aMinus, westJoin.aPlus, westJoin.aMinus].some(
+    (point) => Math.abs(point.x + 3.25) < 0.05 && Math.abs(point.y + 3.25) < 0.05,
+  ),
+  "exterior corner fills the outside square",
+);
+assert.ok(Math.abs(dividerJoin.aPlus.y - 3.25) < 0.05 && Math.abs(dividerJoin.aMinus.y - 3.25) < 0.05, "interior starts on the inside face");
+assert.ok(Math.abs(dividerJoin.bPlus.y - (168 - 3.25)) < 0.05 && Math.abs(dividerJoin.bMinus.y - (168 - 3.25)) < 0.05, "interior ends on the inside face");
+const northYs = [northJoin.aPlus.y, northJoin.aMinus.y, northJoin.bPlus.y, northJoin.bMinus.y];
+assert.ok(Math.min(...northYs) < -3 && Math.max(...northYs) > 3, "exterior wall stays flat through the interior mount");
 
 console.log(`check-plan ok · ${document.scope.length} scope lines · rooms ${mainAreas.join(", ")}`);

@@ -1,8 +1,13 @@
 import { add, mul, pointAlong, wallLength, wallNormal, wallUnit } from "./geometry";
 import { formatInches } from "./format";
 import { wallThickness, type ManualDimension, type Point, type Wall, type WallAssemblies } from "./types";
+import { wallOutline } from "./wall-join";
 
-export function wallRibbon(wall: Wall, assemblies?: WallAssemblies | null): Point[] | null {
+export function wallRibbon(wall: Wall, assemblies?: WallAssemblies | null, walls?: Wall[] | null): Point[] | null {
+  if (walls) {
+    const outline = wallOutline(wall, walls, assemblies);
+    return outline ? [outline.aPlus, outline.bPlus, outline.bMinus, outline.aMinus] : null;
+  }
   const thick = wallThickness(wall.kind, assemblies);
   if (thick < 0.4 || wallLength(wall) < 0.5) return null;
   const offset = mul(wallNormal(wall), thick / 2);

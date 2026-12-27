@@ -18,6 +18,7 @@ import {
   type ViewBox,
 } from "@/lib/geometry";
 import { autoDimension, manualDimension, wallRibbon } from "@/lib/cad";
+import { wallOutline, wallSpanOutline } from "@/lib/wall-join";
 import { DimensionMarks } from "@/components/dimension-marks";
 import { MarkerLayer } from "@/components/marker-layer";
 import { FloorMarks } from "@/components/floor-marks";
@@ -52,6 +53,7 @@ export function PlanScene({
   ghost = false,
   draftMarkup = null,
   wallAssemblies = null,
+  draftWall = false,
 }: {
   level: Level;
   view: ViewBox;
@@ -72,6 +74,7 @@ export function PlanScene({
   ghost?: boolean;
   draftMarkup?: MarkupMark | null;
   wallAssemblies?: WallAssemblies | null;
+  draftWall?: boolean;
 }) {
   const show = layers ?? defaultLayers();
   const hatchId = `hatch-${useId().replace(/:/g, "")}`;
@@ -79,6 +82,11 @@ export function PlanScene({
   const spaces = roomSpaces(level, { includeOverlappingManual: true });
   const activeFace = selection?.type === "face" ? faces.find((face) => pointInPoly(selection, face.points)) : null;
   const handle = interactive ? Math.max(3.5, 9 / Math.max(pixelsPerInch, 0.15)) : 0;
+  const draftJoin: Wall | null =
+    draftWall && draft && distance(draft.a, draft.b) > 0.5
+      ? { id: "__draft", a: draft.a, b: draft.b, kind: draft.kind, status: "new", note: "" }
+      : null;
+  const joinWalls = draftJoin ? [...level.walls, draftJoin] : level.walls;
 
   return (
     <g fontFamily="Arial, Helvetica, sans-serif" opacity={ghost ? 0.28 : 1} pointerEvents={ghost ? "none" : undefined}>
@@ -113,6 +121,7 @@ export function PlanScene({
           handle={handle}
           hatchId={hatchId}
           wallAssemblies={wallAssemblies}
+          joinWalls={joinWalls}
         />
       ))}
       {(show.openings ? level.openings : []).map((opening) => {
@@ -147,16 +156,27 @@ export function PlanScene({
       {show.notes ? <MarkerLayer level={level} selection={selection} /> : null}
       {draft && distance(draft.a, draft.b) > 0.5 ? (
         <g>
-          <line
-            x1={draft.a.x}
-            y1={draft.a.y}
-            x2={draft.b.x}
-            y2={draft.b.y}
-            stroke="#8a4e10"
-            strokeWidth={Math.max(1.5, wallThickness(draft.kind, wallAssemblies))}
-            strokeLinecap="square"
-            strokeDasharray="8 5"
-          />
+          {draftJoin ? (
+            <polygon
+              points={polygonPoints(wallRibbon(draftJoin, wallAssemblies, joinWalls) ?? [])}
+              fill="#8a4e10"
+              fillOpacity={0.18}
+              stroke="#8a4e10"
+              strokeWidth={1.2}
+              strokeDasharray="8 5"
+            />
+          ) : (
+            <line
+              x1={draft.a.x}
+              y1={draft.a.y}
+              x2={draft.b.x}
+              y2={draft.b.y}
+              stroke="#8a4e10"
+              strokeWidth={Math.max(1.5, wallThickness(draft.kind, wallAssemblies))}
+              strokeLinecap="square"
+              strokeDasharray="8 5"
+            />
+          )}
           <DimensionText wall={{ a: draft.a, b: draft.b }} faces={faces} emphasize />
         </g>
       ) : null}
@@ -250,6 +270,7 @@ function WallMark({
   handle,
   hatchId,
   wallAssemblies,
+  joinWalls,
 }: {
   wall: Wall;
   openings: Opening[];
@@ -258,11 +279,13 @@ function WallMark({
   handle: number;
   hatchId: string;
   wallAssemblies?: WallAssemblies | null;
+  joinWalls: Wall[];
 }) {
   const tone = statusTone(wall.status);
   const ink = tone.ink;
   const length = wallLength(wall);
-  const ribbon = wallRibbon(wall, wallAssemblies);
+  const outline = wallOutline(wall, joinWalls, wallAssemblies);
+  const ribbon = outline ? [outline.aPlus, outline.bPlus, outline.bMinus, outline.aMinus] : wallRibbon(wall, wallAssemblies);
   const dashed = wall.status === "remove" || wall.kind === "divider";
   return (
     <g>
@@ -271,18 +294,9 @@ function WallMark({
         <line x1={wall.a.x} y1={wall.a.y} x2={wall.b.x} y2={wall.b.y} stroke={ink} strokeWidth={0.8} strokeDasharray="6 4" />
       ) : null}
       {wall.kind === "railing" ? <Railing wall={wall} ink={ink} /> : null}
-      {wall.kind !== "divider" && wall.kind !== "railing"
+      {wall.kind !== "divider" && wall.kind !== "railing" && outline
         ? wallSpans(length, openings).map(([t0, t1]) => {
-            const start = pointAlong(wall, t0);
-            const end = pointAlong(wall, t1);
-            const half = wallThickness(wall.kind, wallAssemblies) / 2;
-            const normal = wallNormal(wall);
-            const poly = [
-              add(start, mul(normal, half)),
-              add(end, mul(normal, half)),
-              add(end, mul(normal, -half)),
-              add(start, mul(normal, -half)),
-            ];
+            const poly = wallSpanOutline(wall, outline, t0, t1, wallAssemblies);
             const interior = wall.kind === "interior" || wall.kind === "half";
             const fill =
               wall.status === "remove" ? PAPER
